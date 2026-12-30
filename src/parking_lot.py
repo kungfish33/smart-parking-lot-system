@@ -1,5 +1,5 @@
 import math
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 from src.models import Car, ParkingSpot
 
@@ -10,7 +10,6 @@ class ParkingLot:
     使用 Hash Table (Python dict) 實現 O(1) 車牌查詢、停車格分配與費率查找。
     """
 
-    # 費率表（元/小時）— 使用 dict 實現 O(1) 費率查找
     HOURLY_RATES: Dict[str, int] = {
         "car": 40,
         "motorcycle": 20,
@@ -19,11 +18,8 @@ class ParkingLot:
 
     def __init__(self, name: str, car_spots: int = 10, moto_spots: int = 5, ev_spots: int = 3):
         self.name = name
-        # 以 spot_id 為 key 的停車格雜湊表
         self.spots: Dict[str, ParkingSpot] = {}
-        # 以車牌 plate 為 key 的在場車輛雜湊表 (O(1) 查詢)
         self.active_cars: Dict[str, Car] = {}
-        # 歷史出場紀錄
         self.history: List[Dict] = []
 
         self._init_spots("C", car_spots, "car")
@@ -36,14 +32,12 @@ class ParkingLot:
             self.spots[spot_id] = ParkingSpot(spot_id, spot_type)
 
     def find_available_spot(self, vehicle_type: str) -> Optional[ParkingSpot]:
-        """尋找符合車種的第一個空車位"""
         for spot in self.spots.values():
             if not spot.occupied and spot.spot_type == vehicle_type:
                 return spot
         return None
 
     def park_car(self, plate: str, vehicle_type: str = "car", entry_time: Optional[datetime] = None) -> Tuple[bool, str]:
-        """車輛入場"""
         plate = plate.upper().strip()
         if not plate:
             return False, "車牌號碼不可為空。"
@@ -64,7 +58,6 @@ class ParkingLot:
         return True, f"入場成功！車牌 {plate} 已停放至車格 {spot.spot_id}。"
 
     def exit_car(self, plate: str, exit_time: Optional[datetime] = None) -> Tuple[bool, str, int]:
-        """車輛出場並計算停車費"""
         plate = plate.upper().strip()
         car = self.active_cars.get(plate)
         if not car or not car.spot_id or not car.entry_time:
@@ -72,7 +65,6 @@ class ParkingLot:
 
         now = exit_time or datetime.now()
         duration_seconds = max((now - car.entry_time).total_seconds(), 0)
-        # 未滿一小時以一小時計，至少 1 小時
         hours = max(1, math.ceil(duration_seconds / 3600))
         rate = self.HOURLY_RATES[car.vehicle_type]
         fee = hours * rate
@@ -99,11 +91,9 @@ class ParkingLot:
         return True, msg, fee
 
     def find_car(self, plate: str) -> Optional[Car]:
-        """使用 dict 進行 O(1) 車牌查詢"""
         return self.active_cars.get(plate.upper().strip())
 
     def get_status(self) -> Dict[str, Dict[str, int]]:
-        """取得各車種停車格使用狀態"""
         summary: Dict[str, Dict[str, int]] = {
             "car": {"total": 0, "occupied": 0, "available": 0},
             "motorcycle": {"total": 0, "occupied": 0, "available": 0},
@@ -117,4 +107,3 @@ class ParkingLot:
             else:
                 summary[st]["available"] += 1
         return summary
-```[cite: 6]
